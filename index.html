@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IPL Score Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f4f8;
+  --white:#ffffff;
+  --border:#e2e8f0;
+  --border2:#cbd5e1;
+  --text:#0f172a;
+  --t2:#334155;
+  --t3:#64748b;
+  --t4:#94a3b8;
+  --blue:#2563eb;
+  --blue2:#1d4ed8;
+  --blue3:#dbeafe;
+  --green:#16a34a;
+  --green2:#dcfce7;
+  --amber:#d97706;
+  --red:#dc2626;
+  --purple:#7c3aed;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);
+  --r:12px;--rs:8px;--rxs:5px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+
+/* ─── Topbar ─────────────────────────────── */
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 28px;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.topbar-inner{max-width:1140px;margin:0 auto;height:58px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px;cursor:pointer;text-decoration:none}
+.brand-logo{width:38px;height:38px;background:linear-gradient(135deg,#1e40af,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 8px rgba(37,99,235,.3)}
+.brand-text{line-height:1.2}
+.brand-name{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.3px}
+.brand-sub{font-size:11px;color:var(--t4);font-weight:400}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.tbadge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid}
+.tbadge-green{background:#f0fdf4;color:var(--green);border-color:#bbf7d0}
+.tbadge-green::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.tbadge-slate{background:#f8fafc;color:var(--t3);border-color:var(--border)}
+.tbadge-blue{background:#eff6ff;color:var(--blue);border-color:#bfdbfe}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.tstat{font-size:12px;color:var(--t4)}
+.tstat b{color:var(--t2);font-weight:600}
+
+/* ─── Step nav ───────────────────────────── */
+.stepbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 28px}
+.stepbar-inner{max-width:1140px;margin:0 auto;display:flex;align-items:center;height:46px;gap:4px}
+.step{display:flex;align-items:center;gap:7px;padding:6px 14px 6px 0;cursor:pointer;color:var(--t4);font-size:12px;font-weight:500;transition:color .2s;user-select:none;white-space:nowrap}
+.step:not(:last-child)::after{content:'';width:24px;height:1px;background:var(--border2);margin-right:14px;flex-shrink:0}
+.step.done{color:var(--green)}
+.step.active{color:var(--blue)}
+.step-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:var(--bg);border:1.5px solid var(--border2);flex-shrink:0;transition:all .2s}
+.step.done .step-num{background:var(--green);border-color:var(--green);color:#fff}
+.step.active .step-num{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ─── Page wrapper ───────────────────────── */
+.page-wrap{flex:1;max-width:1140px;margin:0 auto;width:100%;padding:28px 28px 56px}
+.page{display:none;animation:fadein .25s ease}
+.page.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ph{margin-bottom:24px}
+.ph h2{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.5px}
+.ph p{font-size:13px;color:var(--t3);margin-top:4px}
+
+/* ─── Card ───────────────────────────────── */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+
+/* ─── Nav buttons ────────────────────────── */
+.nav-row{display:flex;align-items:center;justify-content:space-between;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .15s;letter-spacing:-.1px}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.3)}
+.btn-primary:hover{background:var(--blue2);box-shadow:0 4px 12px rgba(37,99,235,.4)}
+.btn-ghost{background:var(--white);color:var(--t2);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn.loading{background:var(--border2);color:var(--t3);pointer-events:none;box-shadow:none}
+.spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:rot .6s linear infinite;flex-shrink:0}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ─── Toast ──────────────────────────────── */
+.toast{position:fixed;bottom:22px;right:22px;background:#1e293b;color:#fff;border-radius:var(--rs);padding:11px 18px;font-size:13px;z-index:999;transform:translateY(60px);opacity:0;transition:all .25s ease;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:320px}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ═══════════════════════════════════════════
+   PAGE 1 — TEAM SELECTION
+═══════════════════════════════════════════ */
+.p1-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:start}
+.p1-col-label{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+
+/* Selected hero */
+.sel-hero{background:var(--white);border:2px dashed var(--border2);border-radius:var(--r);padding:18px 16px;text-align:center;margin-bottom:14px;min-height:108px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;transition:all .25s;cursor:default}
+.sel-hero.filled{border-style:solid;border-width:2px}
+.sh-logo{width:64px;height:64px;object-fit:contain;border-radius:50%;background:var(--bg);padding:4px}
+.sh-code{font-size:20px;font-weight:800;letter-spacing:-.5px;margin-top:2px}
+.sh-name{font-size:11px;color:var(--t3);line-height:1.3}
+.sh-empty{font-size:12px;color:var(--t4);display:flex;flex-direction:column;align-items:center;gap:6px}
+.sh-empty svg{opacity:.3}
+
+/* VS divider */
+.vs-col{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:36px;gap:8px}
+.vs-circle{width:44px;height:44px;border-radius:50%;background:var(--white);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--t3);letter-spacing:.5px;box-shadow:var(--shadow)}
+.vs-line{width:1px;height:40px;background:var(--border)}
+
+/* Team cards */
+.team-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tcard{background:var(--white);border:1.5px solid var(--border);border-radius:var(--rs);padding:10px 6px 9px;text-align:center;cursor:pointer;transition:all .18s;position:relative;user-select:none;overflow:hidden}
+.tcard::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .18s}
+.tcard:hover:not(.disabled){border-color:var(--border2);box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.tcard.selected{border-width:2px;box-shadow:var(--shadow-md)}
+.tcard.disabled{opacity:.3;cursor:not-allowed;pointer-events:none;filter:grayscale(.5)}
+.tcard-logo{width:44px;height:44px;object-fit:contain;margin:0 auto 7px;display:block;border-radius:50%;background:var(--bg);padding:3px}
+.tcard-short{font-size:11px;font-weight:700;letter-spacing:-.2px}
+.tcard-city{font-size:9px;color:var(--t4);margin-top:1px;line-height:1.2}
+.tcard-check{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:50%;background:var(--green);display:none;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(22,163,74,.4)}
+.tcard-check svg{width:8px;height:8px;stroke:#fff;stroke-width:2.5;fill:none}
+.tcard.selected .tcard-check{display:flex}
+
+/* ═══════════════════════════════════════════
+   PAGE 2 — MATCH SETUP
+═══════════════════════════════════════════ */
+.p2-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.setup-card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.sc-hdr{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px}
+.sc-body{padding:20px}
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--t2);margin-bottom:5px;letter-spacing:.1px}
+.field input,.field select{width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);padding:9px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border-color .15s,box-shadow .15s,background .15s;-webkit-appearance:none;appearance:none}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);background:var(--white)}
+.field select option{background:var(--white)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toggle-row{display:flex;gap:6px}
+.tog{flex:1;padding:9px;border:1.5px solid var(--border2);border-radius:var(--rs);background:var(--bg);color:var(--t3);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;text-align:center}
+.tog.on{background:#eff6ff;border-color:var(--blue);color:var(--blue)}
+.wkt-label{font-size:11px;font-weight:600;color:var(--t2);margin-bottom:7px;letter-spacing:.1px}
+.wkt-dots{display:flex;gap:5px;margin-bottom:10px;flex-wrap:wrap}
+.wdot{width:28px;height:28px;border-radius:50%;background:var(--bg);border:1.5px solid var(--border2);cursor:pointer;transition:all .15s;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--t3)}
+.wdot.out{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}
+.sld-wrap{margin-bottom:14px}
+.sld-top{display:flex;justify-content:space-between;font-size:11px;font-weight:600;color:var(--t2);margin-bottom:7px}
+.sld-top span{font-family:'DM Mono',monospace;color:var(--blue);font-size:13px}
+input[type=range]{width:100%;height:4px;background:var(--border2);border-radius:2px;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--blue);border:2px solid var(--white);box-shadow:0 0 0 2px rgba(37,99,235,.3);cursor:pointer}
+
+/* Match summary strip on page 2 */
+.match-summary{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:12px 16px;margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.ms-team{display:flex;align-items:center;gap:8px}
+.ms-logo{width:32px;height:32px;object-fit:contain;border-radius:50%;background:var(--white);padding:2px;border:1px solid var(--border)}
+.ms-code{font-size:13px;font-weight:700}
+.ms-vs{font-size:11px;font-weight:700;color:var(--t4);padding:0 4px}
+
+/* ═══════════════════════════════════════════
+   PAGE 3 — RESULTS
+═══════════════════════════════════════════ */
+.p3-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.p3-left,.p3-right{display:flex;flex-direction:column;gap:16px}
+
+/* Scorecard matchup */
+.matchup{display:grid;grid-template-columns:1fr 48px 1fr;align-items:center;padding:20px 20px 14px;gap:8px}
+.t-side{text-align:center}
+.t-logo{width:60px;height:60px;object-fit:contain;margin:0 auto 8px;display:block;border-radius:50%;background:var(--bg);padding:4px;border:2px solid var(--border);transition:border-color .2s}
+.t-code{font-size:18px;font-weight:800;letter-spacing:-.5px}
+.t-name{font-size:10px;color:var(--t4);margin-top:2px;line-height:1.3}
+.vs-box{text-align:center;font-size:10px;font-weight:800;color:var(--t4);background:var(--bg);border:1px solid var(--border);border-radius:var(--rxs);padding:5px 6px;letter-spacing:.5px}
+
+/* Score hero */
+.score-hero{text-align:center;padding:2px 20px 18px;border-bottom:1px solid var(--border)}
+.score-big{font-family:'DM Mono',monospace;font-size:52px;font-weight:500;color:var(--text);letter-spacing:-2px;line-height:1}
+.score-meta{display:flex;justify-content:center;gap:18px;margin-top:8px}
+.sm{font-size:12px;color:var(--t4)}
+.sm b{color:var(--t2);font-weight:600}
+.venue-tag{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--t3);background:var(--bg);border:1px solid var(--border);border-radius:20px;padding:3px 10px}
+
+/* Stats strip */
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr)}
+.sbox{padding:12px 8px;text-align:center;border-right:1px solid var(--border)}
+.sbox:last-child{border-right:none}
+.sval{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--text)}
+.sval.g{color:var(--green)}.sval.a{color:var(--amber)}.sval.r{color:var(--red)}
+.slbl{font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+/* Progress */
+.prog-sec{padding:13px 18px;border-top:1px solid var(--border)}
+.prog-hdr{display:flex;justify-content:space-between;font-size:11px;color:var(--t4);margin-bottom:6px}
+.prog-track{height:5px;background:var(--bg);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--blue),#60a5fa);border-radius:3px;transition:width .5s ease}
+.balls-row{display:flex;gap:3px;margin-top:10px;flex-wrap:wrap}
+.ball{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;border:1px solid var(--border);background:var(--bg);color:var(--t4)}
+.ball.b4{background:#fffbeb;border-color:#fcd34d;color:#b45309}
+.ball.b6{background:#f0fdf4;border-color:#86efac;color:#15803d}
+.ball.bW{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}
+.ball.b1{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+
+/* Card header */
+.card-hdr{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.6px}
+.live-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--green)}
+.live-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+
+/* Prediction panel */
+.pred-panel{padding:18px;background:#fafbff;border-top:1px solid var(--border)}
+.pred-eyebrow{font-size:10px;font-weight:700;color:var(--t4);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.pred-row{display:flex;align-items:baseline;gap:8px}
+.pred-big{font-family:'DM Mono',monospace;font-size:46px;font-weight:500;color:var(--text);letter-spacing:-2px;line-height:1}
+.pred-unit{font-size:13px;color:var(--t4)}
+.pred-range{font-size:12px;color:var(--t4);margin-top:4px}
+.pred-range b{color:var(--t2);font-weight:600}
+.gauge-wrap{margin-top:14px}
+.gauge-track{height:8px;background:var(--bg);border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--purple));transition:width .9s cubic-bezier(.4,0,.2,1)}
+.gauge-lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--t4);margin-top:3px;font-family:'DM Mono',monospace}
+.cmp-grid{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.cmp-row{display:grid;grid-template-columns:64px 1fr 38px;align-items:center;gap:8px}
+.cmp-lbl{font-size:11px;color:var(--t3)}
+.cmp-track{height:6px;background:var(--bg);border:1px solid var(--border);border-radius:3px;overflow:hidden}
+.cmp-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.cmp-val{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;text-align:right;color:var(--t2)}
+.model-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.mbox{background:var(--bg);border:1px solid var(--border);border-radius:var(--rxs);padding:8px;text-align:center}
+.mbox-val{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:var(--blue)}
+.mbox-lbl{font-size:9px;color:var(--t4);margin-top:1px}
+
+/* Chart */
+.chart-tabs{display:flex;gap:4px}
+.ctab{padding:4px 11px;border-radius:var(--rxs);font-size:11px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--bg);color:var(--t3);transition:all .15s;font-family:'Inter',sans-serif}
+.ctab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chart-body{padding:16px}
+canvas{display:block;width:100%!important}
+
+/* ── Win/Loss verdict card ── */
+.verdict-card{display:none;border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow-md)}
+.verdict-card.show{display:block;animation:fadein .4s ease}
+.verdict-banner{padding:20px 22px;display:flex;align-items:center;gap:16px}
+.verdict-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;background:rgba(255,255,255,.2)}
+.verdict-text{display:flex;flex-direction:column}
+.verdict-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;opacity:.8;margin-bottom:3px}
+.verdict-headline{font-size:20px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.verdict-sub{font-size:12px;opacity:.75;margin-top:3px}
+.verdict-body{padding:16px 20px;background:var(--white);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r) var(--r)}
+.win-prob-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.win-prob-label{font-size:11px;font-weight:600;color:var(--t3);white-space:nowrap}
+.win-prob-track{flex:1;height:10px;background:var(--bg);border:1px solid var(--border);border-radius:5px;overflow:hidden;position:relative}
+.win-prob-fill{height:100%;border-radius:5px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.win-prob-pct{font-family:'DM Mono',monospace;font-size:14px;font-weight:600;white-space:nowrap}
+.verdict-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.vstat{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;text-align:center}
+.vstat-val{font-family:'DM Mono',monospace;font-size:16px;font-weight:600;color:var(--text)}
+.vstat-lbl{font-size:10px;color:var(--t4);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+.runs-needed-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;margin-top:12px;border:1px solid}
+
+/* Responsive */
+@media(max-width:900px){
+  .p1-grid{grid-template-columns:1fr;gap:16px}
+  .vs-col{display:none}
+  .p2-grid,.p3-grid{grid-template-columns:1fr}
+  .page-wrap{padding:18px 16px 40px}
+  .topbar,.stepbar{padding:0 16px}
+  .tstat,.tbadge-blue,.tbadge-slate{display:none}
+  .score-big{font-size:40px}
+  .stats-strip{grid-template-columns:repeat(2,1fr)}
+  .team-grid{grid-template-columns:repeat(5,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" onclick="goPage(1)">
+      <div class="brand-logo">🏏</div>
+      <div class="brand-text">
+        <div class="brand-name">IPL Score Predictor</div>
+        <div class="brand-sub">Random Forest Regression · 2025</div>
+      </div>
+    </div>
+    <div class="topbar-right"></div>
+  </div>
+</header>
+
+<!-- Step nav -->
+<nav class="stepbar">
+  <div class="stepbar-inner">
+    <div class="step active" id="step1" onclick="goPage(1)">
+      <div class="step-num">1</div> Team Selection
+    </div>
+    <div class="step" id="step2" onclick="goPage(2)">
+      <div class="step-num">2</div> Match Setup
+    </div>
+    <div class="step" id="step3" onclick="goPage(3)">
+      <div class="step-num">3</div> Prediction
+    </div>
+  </div>
+</nav>
+
+<div class="page-wrap">
+
+<!-- ═══════════════════════════════════════
+     PAGE 1 — TEAM SELECTION
+═══════════════════════════════════════ -->
+<div class="page active" id="page1">
+  <div class="ph">
+    <h2>Select Teams</h2>
+    <p>Pick the batting and bowling teams. The same team cannot be selected for both sides.</p>
+  </div>
+
+  <div class="p1-grid">
+    <!-- Batting -->
+    <div>
+      <div class="p1-col-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Batting Team
+      </div>
+      <div class="sel-hero" id="bat-hero">
+        <div class="sh-empty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          <span>No team selected</span>
+        </div>
+      </div>
+      <div class="team-grid" id="bat-cards"></div>
+    </div>
+
+    <!-- VS -->
+    <div class="vs-col">
+      <div class="vs-line"></div>
+      <div class="vs-circle">VS</div>
+      <div class="vs-line"></div>
+    </div>
+
+    <!-- Bowling -->
+    <div>
+      <div class="p1-col-label">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        Bowling Team
+      </div>
+      <div class="sel-hero" id="bowl-hero">
+        <div class="sh-empty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          <span>No team selected</span>
+        </div>
+      </div>
+      <div class="team-grid" id="bowl-cards"></div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <div></div>
+    <button class="btn btn-primary" onclick="nextPage(1)">
+      Continue to Match Setup
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 2 — MATCH SETUP
+═══════════════════════════════════════ -->
+<div class="page" id="page2">
+  <div class="ph">
+    <h2>Match Setup</h2>
+    <p>Enter the current match situation — venue, overs, score, and wickets.</p>
+  </div>
+
+  <!-- Match summary strip -->
+  <div class="match-summary" id="match-summary">
+    <div class="ms-team">
+      <img class="ms-logo" id="ms-bat-logo" src="" alt=""/>
+      <span class="ms-code" id="ms-bat-code">—</span>
+    </div>
+    <span class="ms-vs">VS</span>
+    <div class="ms-team">
+      <img class="ms-logo" id="ms-bowl-logo" src="" alt=""/>
+      <span class="ms-code" id="ms-bowl-code">—</span>
+    </div>
+    <span style="margin-left:auto;font-size:11px;color:var(--t4)">Change teams? <a href="#" onclick="goPage(1);return false" style="color:var(--blue);font-weight:600">← Go back</a></span>
+  </div>
+
+  <div class="p2-grid">
+    <div class="setup-card">
+      <div class="sc-hdr">📍 Venue &amp; Format</div>
+      <div class="sc-body">
+        <div class="field">
+          <label>Stadium / Venue</label>
+          <select id="venue"><option value="">Select venue...</option></select>
+        </div>
+        <div class="field">
+          <label>Match Type</label>
+          <div class="toggle-row">
+            <button class="tog on" id="tog-bat" onclick="setMatchType('bat',this)">Batting First</button>
+            <button class="tog" id="tog-chase" onclick="setMatchType('chase',this)">Chasing</button>
+          </div>
+        </div>
+        <div class="field" id="target-field" style="display:none">
+          <label>Target to Chase</label>
+          <input type="number" id="target" min="0" max="350" value="165" placeholder="e.g. 185"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <div class="sc-hdr">📊 Current Match State</div>
+      <div class="sc-body">
+        <div class="two-col">
+          <div class="field"><label>Current Over</label><input type="number" id="current-over" min="1" max="19" value="10"/></div>
+          <div class="field"><label>Current Ball</label><input type="number" id="current-ball" min="0" max="5" value="0"/></div>
+        </div>
+        <div class="field"><label>Current Score (runs)</label><input type="number" id="current-score" min="0" max="350" value="85"/></div>
+        <div>
+          <div class="wkt-label">Wickets Fallen — click to set</div>
+          <div class="wkt-dots" id="wkt-dots"></div>
+          <div class="field"><input type="number" id="wickets" min="0" max="9" value="2"/></div>
+        </div>
+        <div class="sld-wrap">
+          <div class="sld-top">Last 5 Overs Run Rate <span id="last5-disp">8.5</span></div>
+          <input type="range" id="last5-rr" min="4" max="16" step="0.1" value="8.5"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn btn-ghost" onclick="goPage(1)">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      Back
+    </button>
+    <button class="btn btn-primary" id="predict-btn" onclick="runPredict()">
+      Predict Score
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE 3 — RESULTS
+═══════════════════════════════════════ -->
+<div class="page" id="page3">
+  <div class="ph">
+    <h2>Match Prediction</h2>
+    <p>Live scorecard, AI prediction, and match analytics.</p>
+  </div>
+
+  <div class="p3-grid">
+    <!-- Left -->
+    <div class="p3-left">
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">Live Scorecard</span><span class="live-badge">LIVE</span></div>
+        <div class="matchup">
+          <div class="t-side">
+            <img class="t-logo" id="r-bat-logo" src="" alt=""/>
+            <div class="t-code" id="r-bat-code">—</div>
+            <div class="t-name" id="r-bat-name">Batting</div>
+          </div>
+          <div class="vs-box">VS</div>
+          <div class="t-side">
+            <img class="t-logo" id="r-bowl-logo" src="" alt=""/>
+            <div class="t-code" id="r-bowl-code">—</div>
+            <div class="t-name" id="r-bowl-name">Bowling</div>
+          </div>
+        </div>
+        <div class="score-hero">
+          <div class="score-big" id="r-score">0/0</div>
+          <div class="score-meta">
+            <div class="sm">Overs <b id="r-overs">0.0</b></div>
+            <div class="sm">CRR <b id="r-crr">0.00</b></div>
+            <div class="sm">Target <b id="r-target">—</b></div>
+          </div>
+          <div class="venue-tag" id="r-venue">📍 —</div>
+        </div>
+        <div class="stats-strip">
+          <div class="sbox"><div class="sval" id="r-rr">0.00</div><div class="slbl">Run Rate</div></div>
+          <div class="sbox"><div class="sval" id="r-req">—</div><div class="slbl">Req. Rate</div></div>
+          <div class="sbox"><div class="sval" id="r-balls">120</div><div class="slbl">Balls Left</div></div>
+          <div class="sbox"><div class="sval" id="r-wkts">10</div><div class="slbl">Wkts Left</div></div>
+        </div>
+        <div class="prog-sec">
+          <div class="prog-hdr"><span>Innings Progress</span><span id="r-pct">0.0 / 20 overs</span></div>
+          <div class="prog-track"><div class="prog-fill" id="r-bar" style="width:0%"></div></div>
+          <div class="balls-row" id="r-balls-row"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">AI Prediction</span></div>
+        <div class="pred-panel" id="pred-panel">
+          <div class="pred-eyebrow">Predicted Final Score</div>
+          <div class="pred-row">
+            <div class="pred-big" id="pred-num">—</div>
+            <div class="pred-unit">runs</div>
+          </div>
+          <div class="pred-range">Confidence range: <b id="pred-low">—</b> – <b id="pred-high">—</b> runs</div>
+          <div class="gauge-wrap">
+            <div class="gauge-track"><div class="gauge-fill" id="gauge-fill" style="width:0%"></div></div>
+            <div class="gauge-lbls"><span>100</span><span>140</span><span>180</span><span>220</span><span>260</span></div>
+          </div>
+          <div class="cmp-grid">
+            <div class="cmp-row"><span class="cmp-lbl">Current</span><div class="cmp-track"><div class="cmp-fill" id="cmp-cur" style="background:var(--blue);width:0%"></div></div><span class="cmp-val" id="cv-cur">0</span></div>
+            <div class="cmp-row"><span class="cmp-lbl">Predicted</span><div class="cmp-track"><div class="cmp-fill" id="cmp-pred" style="background:var(--purple);width:0%"></div></div><span class="cmp-val" id="cv-pred">0</span></div>
+            <div class="cmp-row" id="cmp-tgt-row" style="display:none"><span class="cmp-lbl">Target</span><div class="cmp-track"><div class="cmp-fill" id="cmp-tgt" style="background:var(--amber);width:0%"></div></div><span class="cmp-val" id="cv-tgt">0</span></div>
+          </div>
+          <div class="model-strip">
+            <div class="mbox"><div class="mbox-val" id="ms-r2">—</div><div class="mbox-lbl">R² Score</div></div>
+            <div class="mbox"><div class="mbox-val" id="ms-mae">—</div><div class="mbox-lbl">MAE (runs)</div></div>
+            <div class="mbox"><div class="mbox-val">200</div><div class="mbox-lbl">Trees</div></div>
+            <div class="mbox"><div class="mbox-val">RF</div><div class="mbox-lbl">Algorithm</div></div>
+          </div>
+        </div>
+      <!-- Win/Loss verdict (chasing only) -->
+      <div class="verdict-card" id="verdict-card">
+        <div class="verdict-banner" id="verdict-banner">
+          <div class="verdict-icon" id="verdict-icon"></div>
+          <div class="verdict-text">
+            <div class="verdict-label" id="verdict-label">Match Verdict</div>
+            <div class="verdict-headline" id="verdict-headline">—</div>
+            <div class="verdict-sub" id="verdict-sub">—</div>
+          </div>
+        </div>
+        <div class="verdict-body">
+          <div class="win-prob-row">
+            <span class="win-prob-label" id="wp-bat-label">—</span>
+            <div class="win-prob-track">
+              <div class="win-prob-fill" id="wp-fill" style="width:0%"></div>
+            </div>
+            <span class="win-prob-pct" id="wp-pct">—%</span>
+          </div>
+          <div class="verdict-stats">
+            <div class="vstat"><div class="vstat-val" id="vs-runs-needed">—</div><div class="vstat-lbl">Runs Needed</div></div>
+            <div class="vstat"><div class="vstat-val" id="vs-balls-left">—</div><div class="vstat-lbl">Balls Left</div></div>
+            <div class="vstat"><div class="vstat-val" id="vs-rrr">—</div><div class="vstat-lbl">Req. Run Rate</div></div>
+          </div>
+          <div style="margin-top:12px">
+            <span class="runs-needed-badge" id="margin-badge"></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: Charts -->
+    <div class="p3-right">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">Match Analytics</span>
+          <div class="chart-tabs">
+            <button class="ctab on" onclick="switchTab('worm',this)">Score Worm</button>
+            <button class="ctab" onclick="switchTab('rr',this)">Run Rate</button>
+            <button class="ctab" onclick="switchTab('proj',this)">Projection</button>
+          </div>
+        </div>
+        <div class="chart-body"><canvas id="chart-main" height="270"></canvas></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" style="flex:1" onclick="goPage(1)">← Change Teams</button>
+        <button class="btn btn-ghost" style="flex:1" onclick="goPage(2)">← Edit Setup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page-wrap -->
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+/* ── Team data with real Wikimedia logo URLs ── */
+const TEAMS = [
+  {
+    name:"Mumbai Indians", short:"MI", city:"Mumbai",
+    color:"#004BA0", bg:"#e8f0fb",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/c/cd/Mumbai_Indians_Logo.svg/200px-Mumbai_Indians_Logo.svg.png"
+  },
+  {
+    name:"Chennai Super Kings", short:"CSK", city:"Chennai",
+    color:"#F9CD05", bg:"#fefce8",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/2/2b/Chennai_Super_Kings_Logo.svg/200px-Chennai_Super_Kings_Logo.svg.png"
+  },
+  {
+    name:"Royal Challengers Bengaluru", short:"RCB", city:"Bengaluru",
+    color:"#EC1C24", bg:"#fef2f2",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/d/d4/Royal_Challengers_Bengaluru_Logo.svg/200px-Royal_Challengers_Bengaluru_Logo.svg.png"
+  },
+  {
+    name:"Kolkata Knight Riders", short:"KKR", city:"Kolkata",
+    color:"#3A225D", bg:"#f5f3ff",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/4/4c/Kolkata_Knight_Riders_Logo.svg/200px-Kolkata_Knight_Riders_Logo.svg.png"
+  },
+  {
+    name:"Delhi Capitals", short:"DC", city:"Delhi",
+    color:"#0078BC", bg:"#eff6ff",
+    logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Delhi_Capitals_Logo.png/200px-Delhi_Capitals_Logo.png"
+  },
+  {
+    name:"Sunrisers Hyderabad", short:"SRH", city:"Hyderabad",
+    color:"#F7A721", bg:"#fffbeb",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/5/51/Sunrisers_Hyderabad_Logo.svg/200px-Sunrisers_Hyderabad_Logo.svg.png"
+  },
+  {
+    name:"Rajasthan Royals", short:"RR", city:"Jaipur",
+    color:"#EA1A85", bg:"#fdf2f8",
+    logo:"https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Rajasthan_Royals_Logo.png/200px-Rajasthan_Royals_Logo.png"
+  },
+  {
+    name:"Punjab Kings", short:"PBKS", city:"Mohali",
+    color:"#ED1B24", bg:"#fef2f2",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/d/d4/Punjab_Kings_Logo.svg/200px-Punjab_Kings_Logo.svg.png"
+  },
+  {
+    name:"Lucknow Super Giants", short:"LSG", city:"Lucknow",
+    color:"#A0E6FF", bg:"#f0f9ff",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/3/34/Lucknow_Super_Giants_Logo.svg/200px-Lucknow_Super_Giants_Logo.svg.png"
+  },
+  {
+    name:"Gujarat Titans", short:"GT", city:"Ahmedabad",
+    color:"#1C1C1C", bg:"#f8fafc",
+    logo:"https://upload.wikimedia.org/wikipedia/en/thumb/0/09/Gujarat_Titans_Logo.svg/200px-Gujarat_Titans_Logo.svg.png"
+  },
+];
+
+const VENUES = [
+  "DY Patil Stadium","Eden Gardens","Feroz Shah Kotla",
+  "M. Chinnaswamy Stadium","MA Chidambaram Stadium",
+  "Narendra Modi Stadium","Punjab Cricket Association Stadium",
+  "Rajiv Gandhi Stadium","Sawai Mansingh Stadium","Wankhede Stadium"
+];
+
+let selBat=null, selBowl=null, matchType="bat";
+let activeTab="worm", mainChart=null, lastPred=null;
+
+/* ── Page navigation ── */
+function goPage(n) {
+  if (n===2 && (!selBat||!selBowl)) { toast("Please select both teams first"); return; }
+  if (n===3) return;
+  document.querySelectorAll(".page").forEach((p,i)=>p.classList.toggle("active",i+1===n));
+  document.querySelectorAll(".step").forEach((s,i)=>{
+    s.classList.remove("active","done");
+    if(i+1<n) s.classList.add("done");
+    if(i+1===n) s.classList.add("active");
+  });
+  if(n===2) populateSummary();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function nextPage(from){ goPage(from+1); }
+
+/* ── Build team cards ── */
+function buildTeamCards() {
+  ["bat","bowl"].forEach(type=>{
+    const wrap = document.getElementById(`${type}-cards`);
+    TEAMS.forEach(t=>{
+      const c = document.createElement("div");
+      c.className="tcard"; c.dataset.name=t.name;
+      c.innerHTML=`
+        <div class="tcard-check"><svg viewBox="0 0 10 8"><polyline points="1,4 4,7 9,1"/></svg></div>
+        <img class="tcard-logo" src="${t.logo}" alt="${t.short}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+        <div style="display:none;font-size:22px;margin-bottom:7px">${t.short[0]}</div>
+        <div class="tcard-short" style="color:${t.color}">${t.short}</div>
+        <div class="tcard-city">${t.city}</div>
+      `;
+      c.onclick=()=>pickTeam(type,t,c);
+      wrap.appendChild(c);
+    });
+  });
+}
+
+function pickTeam(type, team, card) {
+  const other = type==="bat" ? selBowl : selBat;
+  if (other && other.name===team.name) {
+    toast(`${team.short} is already the ${type==="bat"?"bowling":"batting"} team`);
+    return;
+  }
+  document.getElementById(`${type}-cards`).querySelectorAll(".tcard").forEach(c=>{
+    c.classList.remove("selected"); c.style.borderColor=""; c.style.background="";
+  });
+  card.classList.add("selected");
+  card.style.borderColor = team.color;
+  card.style.background  = team.bg;
+
+  if(type==="bat") selBat=team; else selBowl=team;
+  updateHero(type, team);
+  refreshDisabled();
+}
+
+function updateHero(type, team) {
+  const hero = document.getElementById(`${type}-hero`);
+  hero.classList.add("filled");
+  hero.style.borderColor = team.color;
+  hero.style.background  = team.bg;
+  hero.innerHTML=`
+    <img class="sh-logo" src="${team.logo}" alt="${team.short}" onerror="this.style.display='none'"/>
+    <div class="sh-code" style="color:${team.color}">${team.short}</div>
+    <div class="sh-name">${team.name}</div>
+  `;
+}
+
+function refreshDisabled() {
+  document.querySelectorAll("#bat-cards .tcard").forEach(c=>{
+    c.classList.toggle("disabled", selBowl && c.dataset.name===selBowl.name);
+  });
+  document.querySelectorAll("#bowl-cards .tcard").forEach(c=>{
+    c.classList.toggle("disabled", selBat && c.dataset.name===selBat.name);
+  });
+}
+
+/* ── Page 2 summary strip ── */
+function populateSummary() {
+  if(!selBat||!selBowl) return;
+  document.getElementById("ms-bat-logo").src  = selBat.logo;
+  document.getElementById("ms-bat-code").textContent = selBat.short;
+  document.getElementById("ms-bat-code").style.color = selBat.color;
+  document.getElementById("ms-bowl-logo").src = selBowl.logo;
+  document.getElementById("ms-bowl-code").textContent = selBowl.short;
+  document.getElementById("ms-bowl-code").style.color = selBowl.color;
+}
+
+/* ── Venues ── */
+function buildVenues() {
+  const sel=document.getElementById("venue");
+  VENUES.forEach(v=>{ const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); });
+}
+
+/* ── Match type toggle ── */
+function setMatchType(type, btn) {
+  matchType=type;
+  document.querySelectorAll(".tog").forEach(b=>b.classList.remove("on"));
+  btn.classList.add("on");
+  document.getElementById("target-field").style.display = type==="chase"?"block":"none";
+}
+
+/* ── Wicket dots ── */
+function buildWktDots() {
+  const row=document.getElementById("wkt-dots");
+  for(let i=0;i<10;i++){
+    const d=document.createElement("div");
+    d.className="wdot"; d.dataset.i=i; d.textContent=i+1;
+    d.onclick=()=>{ document.getElementById("wickets").value=i+1; paintWkts(i+1); };
+    row.appendChild(d);
+  }
+}
+function paintWkts(n){ document.querySelectorAll(".wdot").forEach((d,i)=>d.classList.toggle("out",i<n)); }
+
+/* ── Predict ── */
+async function runPredict() {
+  if(!selBat||!selBowl){ toast("Select both teams"); return; }
+  const venue=document.getElementById("venue").value;
+  if(!venue){ toast("Select a venue"); return; }
+
+  const btn=document.getElementById("predict-btn");
+  btn.classList.add("loading");
+  btn.innerHTML='<span class="spin"></span> Predicting...';
+
+  const target = matchType==="chase" ? parseInt(document.getElementById("target").value)||160 : 0;
+
+  try {
+    const res=await fetch("/predict",{
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        batting_team:   selBat.name,
+        bowling_team:   selBowl.name,
+        venue,
+        current_over:   document.getElementById("current-over").value,
+        current_ball:   document.getElementById("current-ball").value,
+        current_score:  document.getElementById("current-score").value,
+        wickets_fallen: document.getElementById("wickets").value,
+        last5_rr:       document.getElementById("last5-rr").value,
+        target,
+      })
+    });
+    const d=await res.json();
+    if(d.status!=="ok") throw new Error(d.message);
+    lastPred=d;
+    populatePage3(d, target);
+    // Go to page 3
+    document.querySelectorAll(".page").forEach((p,i)=>p.classList.toggle("active",i+1===3));
+    document.querySelectorAll(".step").forEach((s,i)=>{
+      s.classList.remove("active","done");
+      if(i+1<3) s.classList.add("done");
+      if(i+1===3) s.classList.add("active");
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+    setTimeout(()=>buildChart(activeTab),200);
+  } catch(e){
+    toast("Error: "+e.message);
+  } finally {
+    btn.classList.remove("loading");
+    btn.innerHTML='Predict Score <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
+  }
+}
+
+/* ── Populate page 3 ── */
+function populatePage3(d, target) {
+  const over  = parseInt(document.getElementById("current-over").value)||1;
+  const ball  = parseInt(document.getElementById("current-ball").value)||0;
+  const score = parseInt(document.getElementById("current-score").value)||0;
+  const wkts  = parseInt(document.getElementById("wickets").value)||0;
+  const venue = document.getElementById("venue").value;
+
+  const done=(over-1)*6+ball, left=120-done;
+  const crr=done>0?(score/(done/6)).toFixed(2):"0.00";
+  const rrq=(target>0&&left>0)?((target-score)/(left/6)).toFixed(2):"—";
+  const pct=Math.min(100,(done/120)*100);
+
+  // Team logos + codes
+  document.getElementById("r-bat-logo").src  = selBat.logo;
+  document.getElementById("r-bat-logo").style.borderColor = selBat.color;
+  document.getElementById("r-bat-code").textContent = selBat.short;
+  document.getElementById("r-bat-code").style.color = selBat.color;
+  document.getElementById("r-bat-name").textContent = selBat.name;
+  document.getElementById("r-bowl-logo").src = selBowl.logo;
+  document.getElementById("r-bowl-logo").style.borderColor = selBowl.color;
+  document.getElementById("r-bowl-code").textContent = selBowl.short;
+  document.getElementById("r-bowl-code").style.color = selBowl.color;
+  document.getElementById("r-bowl-name").textContent = selBowl.name;
+
+  document.getElementById("r-score").textContent  = `${score}/${wkts}`;
+  document.getElementById("r-overs").textContent  = `${over-1}.${ball}`;
+  document.getElementById("r-crr").textContent    = crr;
+  document.getElementById("r-target").textContent = target>0?target:"—";
+  document.getElementById("r-venue").textContent  = "📍 "+venue;
+  document.getElementById("r-rr").textContent     = crr;
+
+  const reqEl=document.getElementById("r-req");
+  reqEl.textContent=rrq; reqEl.className="sval";
+  if(rrq!=="—"){ const v=parseFloat(rrq); reqEl.classList.add(v<8?"g":v<11?"a":"r"); }
+
+  document.getElementById("r-balls").textContent = left;
+  document.getElementById("r-wkts").textContent  = 10-wkts;
+  document.getElementById("r-bar").style.width   = pct+"%";
+  document.getElementById("r-pct").textContent   = `${over-1}.${ball} / 20 overs`;
+
+  // Balls row
+  const brow=document.getElementById("r-balls-row"); brow.innerHTML="";
+  const BS=["b1","b4","b6","bW","b1","b1","b4","b6","b1","bW","b1","b4"];
+  const BL={b1:"1",b4:"4",b6:"6",bW:"W"};
+  for(let i=0;i<Math.min(done,18);i++){
+    const t=BS[i%BS.length],b=document.createElement("div");
+    b.className=`ball ${t}`; b.textContent=BL[t]||"·"; brow.appendChild(b);
+  }
+
+  // Prediction
+  countUp("pred-num", d.predicted);
+  document.getElementById("pred-low").textContent  = d.range_low;
+  document.getElementById("pred-high").textContent = d.range_high;
+  const gPct=Math.min(100,Math.max(0,((d.predicted-100)/160)*100));
+  document.getElementById("gauge-fill").style.width=gPct+"%";
+
+  const max=Math.max(d.predicted,target||0,score,200)*1.05;
+  setBar("cmp-cur","cv-cur",score,max);
+  setBar("cmp-pred","cv-pred",d.predicted,max);
+  if(target>0){ document.getElementById("cmp-tgt-row").style.display="grid"; setBar("cmp-tgt","cv-tgt",target,max); }
+
+  document.getElementById("ms-r2").textContent  = d.model_r2;
+  document.getElementById("ms-mae").textContent = d.model_mae;
+
+  // ── Win/Loss verdict (chasing only) ──────────────────────────────────────
+  const verdictCard = document.getElementById("verdict-card");
+  if (target > 0) {
+    verdictCard.classList.add("show");
+
+    const runsNeeded  = Math.max(0, target - score);
+    const ballsLeft   = d.balls_remaining;
+    const rrr         = ballsLeft > 0 ? ((runsNeeded / (ballsLeft / 6))).toFixed(2) : "—";
+    const predicted   = d.predicted;
+    const margin      = predicted - target;   // +ve = win, -ve = loss
+    const isWin       = predicted >= target;
+
+    // Win probability: sigmoid-style based on margin relative to MAE
+    // margin / (2 * MAE) clamped to [-3,3], then mapped to [0,1]
+    const mae         = d.model_mae || 7.4;
+    const z           = Math.max(-3, Math.min(3, margin / (2 * mae)));
+    const winProb     = Math.round((1 / (1 + Math.exp(-z * 1.5))) * 100);
+
+    // Banner
+    const banner = document.getElementById("verdict-banner");
+    const icon   = document.getElementById("verdict-icon");
+    const hl     = document.getElementById("verdict-headline");
+    const sub    = document.getElementById("verdict-sub");
+    const lbl    = document.getElementById("verdict-label");
+
+    if (isWin) {
+      banner.style.background = "linear-gradient(135deg,#15803d,#16a34a)";
+      banner.style.color      = "#fff";
+      icon.textContent        = "🏆";
+      lbl.textContent         = "Predicted Outcome";
+      hl.textContent          = selBat.short + " likely to WIN";
+      sub.textContent         = `Predicted to finish ${Math.abs(margin)} runs above target`;
+    } else {
+      banner.style.background = "linear-gradient(135deg,#b91c1c,#dc2626)";
+      banner.style.color      = "#fff";
+      icon.textContent        = "❌";
+      lbl.textContent         = "Predicted Outcome";
+      hl.textContent          = selBat.short + " likely to LOSE";
+      sub.textContent         = `Predicted to fall ${Math.abs(margin)} runs short of target`;
+    }
+
+    // Win probability bar
+    const fill  = document.getElementById("wp-fill");
+    const pctEl = document.getElementById("wp-pct");
+    const wpLbl = document.getElementById("wp-bat-label");
+    wpLbl.textContent       = selBat.short + " Win %";
+    fill.style.background   = isWin ? "linear-gradient(90deg,#16a34a,#4ade80)" : "linear-gradient(90deg,#dc2626,#f87171)";
+    fill.style.width        = winProb + "%";
+    pctEl.textContent       = winProb + "%";
+    pctEl.style.color       = isWin ? "#16a34a" : "#dc2626";
+
+    // Stats
+    document.getElementById("vs-runs-needed").textContent = runsNeeded;
+    document.getElementById("vs-balls-left").textContent  = ballsLeft;
+    document.getElementById("vs-rrr").textContent         = rrr;
+
+    // Margin badge
+    const badge = document.getElementById("margin-badge");
+    if (isWin) {
+      badge.textContent         = `✓ Win by ${Math.abs(margin)} runs (predicted)`;
+      badge.style.background    = "#f0fdf4";
+      badge.style.color         = "#16a34a";
+      badge.style.borderColor   = "#bbf7d0";
+    } else {
+      badge.textContent         = `✗ Lose by ${Math.abs(margin)} runs (predicted)`;
+      badge.style.background    = "#fef2f2";
+      badge.style.color         = "#dc2626";
+      badge.style.borderColor   = "#fecaca";
+    }
+  } else {
+    verdictCard.classList.remove("show");
+  }
+}
+
+/* ── Charts ── */
+Chart.defaults.font.family="'Inter',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color="#94a3b8";
+
+function genWorm(overs,score,wkts){
+  const pts=[]; let r=0;
+  for(let o=1;o<=overs;o++){
+    const ph=o<=6?1.15:o<=15?1.0:1.25, pr=wkts>5?.75:1;
+    r+=Math.round((score/overs)*ph*pr*(0.8+Math.random()*.4));
+    pts.push(r);
+  }
+  const sc=score/(pts[pts.length-1]||1);
+  return pts.map(v=>Math.round(v*sc));
+}
+function genRR(overs,score){
+  const pts=[];
+  for(let o=1;o<=overs;o++){
+    const ph=o<=6?1.2:o<=15?.95:1.3;
+    pts.push(parseFloat(((score/overs)*ph*(0.75+Math.random()*.5)).toFixed(2)));
+  }
+  return pts;
+}
+
+function buildChart(tab) {
+  const over  = parseInt(document.getElementById("current-over").value)||10;
+  const score = parseInt(document.getElementById("current-score").value)||85;
+  const wkts  = parseInt(document.getElementById("wickets").value)||2;
+  const target= matchType==="chase"?parseInt(document.getElementById("target").value)||0:0;
+  const pred  = lastPred;
+  const labels= Array.from({length:over},(_,i)=>`${i+1}`);
+  const ctx   = document.getElementById("chart-main").getContext("2d");
+  if(mainChart) mainChart.destroy();
+
+  const base={
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{position:"top",labels:{boxWidth:10,padding:12,font:{size:11},usePointStyle:true}},
+      tooltip:{backgroundColor:"#fff",titleColor:"#0f172a",bodyColor:"#475569",borderColor:"#e2e8f0",borderWidth:1,padding:10,cornerRadius:8}
+    },
+    scales:{
+      x:{grid:{color:"#f1f5f9"},ticks:{color:"#94a3b8"}},
+      y:{grid:{color:"#f1f5f9"},ticks:{color:"#94a3b8"}}
+    }
+  };
+
+  if(tab==="worm"){
+    const worm=genWorm(over,score,wkts);
+    const ds=[{
+      label:selBat?selBat.short+" Score":"Score",
+      data:worm,
+      borderColor:selBat?.color||"#2563eb",
+      backgroundColor:hexAlpha(selBat?.color||"#2563eb",.07),
+      fill:true,tension:.4,pointRadius:3,
+      pointBackgroundColor:selBat?.color||"#2563eb",
+      borderWidth:2.5
+    }];
+    if(target>0) ds.push({
+      label:"Target Pace",
+      data:labels.map((_,i)=>Math.round(target*(i+1)/20)),
+      borderColor:"#d97706",borderDash:[5,4],backgroundColor:"transparent",
+      fill:false,tension:0,pointRadius:0,borderWidth:1.5
+    });
+    let allLabels=labels;
+    if(pred){
+      allLabels=Array.from({length:20},(_,i)=>`${i+1}`);
+      const proj=Array(over).fill(null);
+      const rem=20-over, pp=(pred.predicted-score)/Math.max(rem,1);
+      for(let i=0;i<rem;i++) proj.push(Math.round(score+pp*(i+1)));
+      ds.push({
+        label:"AI Projection",
+        data:proj,
+        borderColor:"#7c3aed",borderDash:[4,3],
+        backgroundColor:"rgba(124,58,237,.05)",
+        fill:true,tension:.4,pointRadius:0,borderWidth:2
+      });
+    }
+    mainChart=new Chart(ctx,{type:"line",data:{labels:allLabels,datasets:ds},
+      options:{...base,scales:{
+        x:{...base.scales.x,title:{display:true,text:"Over",color:"#94a3b8"}},
+        y:{...base.scales.y,title:{display:true,text:"Runs",color:"#94a3b8"}}
+      }}
+    });
+
+  } else if(tab==="rr"){
+    const rr=genRR(over,score);
+    const avg=score/Math.max(over-1,1);
+    mainChart=new Chart(ctx,{type:"bar",data:{labels,datasets:[
+      {label:"Run Rate",data:rr,
+       backgroundColor:rr.map(v=>v>=10?"rgba(22,163,74,.7)":v>=7?"rgba(37,99,235,.65)":"rgba(220,38,38,.6)"),
+       borderColor:rr.map(v=>v>=10?"#16a34a":v>=7?"#2563eb":"#dc2626"),
+       borderWidth:1,borderRadius:4},
+      {label:"Average",data:Array(over).fill(parseFloat(avg.toFixed(2))),
+       type:"line",borderColor:"#d97706",borderDash:[5,4],
+       backgroundColor:"transparent",pointRadius:0,borderWidth:1.5}
+    ]},options:{...base,scales:{
+      x:{grid:{display:false},ticks:{color:"#94a3b8"},title:{display:true,text:"Over",color:"#94a3b8"}},
+      y:{...base.scales.y,title:{display:true,text:"Run Rate",color:"#94a3b8"}}
+    }}});
+
+  } else {
+    const vals=pred?[score,pred.predicted,pred.range_low,pred.range_high,target||0]:[score,0,0,0,target||0];
+    const lbls=["Current","Predicted","Conf. Low","Conf. High","Target"];
+    const cols=["rgba(37,99,235,.75)","rgba(124,58,237,.8)","rgba(124,58,237,.35)","rgba(124,58,237,.35)","rgba(217,119,6,.75)"];
+    const bord=["#2563eb","#7c3aed","#7c3aed","#7c3aed","#d97706"];
+    mainChart=new Chart(ctx,{type:"bar",data:{labels:lbls,datasets:[
+      {label:"Runs",data:vals,backgroundColor:cols,borderColor:bord,borderWidth:1,borderRadius:5}
+    ]},options:{...base,plugins:{...base.plugins,legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:"#94a3b8"}},
+        y:{...base.scales.y,title:{display:true,text:"Runs",color:"#94a3b8"},min:0}
+      }
+    }});
+  }
+}
+
+function switchTab(tab,el){
+  activeTab=tab;
+  document.querySelectorAll(".ctab").forEach(b=>b.classList.remove("on"));
+  el.classList.add("on");
+  buildChart(tab);
+}
+
+/* ── Helpers ── */
+function setBar(fId,vId,val,max){
+  document.getElementById(fId).style.width=Math.min(100,(val/max)*100)+"%";
+  document.getElementById(vId).textContent=val;
+}
+function countUp(id,target){
+  const el=document.getElementById(id),dur=700,t0=performance.now();
+  const step=now=>{
+    const p=Math.min((now-t0)/dur,1);
+    el.textContent=Math.round(target*(1-Math.pow(1-p,3)));
+    if(p<1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),2800);
+}
+function hexAlpha(hex,a){
+  if(!hex) return `rgba(37,99,235,${a})`;
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ── Wire inputs ── */
+document.getElementById("last5-rr").addEventListener("input",function(){
+  document.getElementById("last5-disp").textContent=parseFloat(this.value).toFixed(1);
+});
+document.getElementById("wickets").addEventListener("input",function(){
+  paintWkts(parseInt(this.value)||0);
+});
+
+/* ── Init ── */
+buildTeamCards();
+buildVenues();
+buildWktDots();
+
+fetch("/meta").then(r=>r.json()).then(d=>{
+  if(d.model){
+    console.log("Model stats:", d.model);
+  }
+}).catch(()=>{});
+</script>
+</body>
+</html>
